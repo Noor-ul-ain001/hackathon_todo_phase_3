@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir /B /S \"C:\\\\Users\\\\user\\\\Desktop\\\\todo\\\\phase1\\\\.specify\")",
+      "Bash(dir /B \"C:\\\\Users\\\\user\\\\Desktop\\\\todo\\\\phase1\")",
+      "Bash(git config:*)",
+      "Skill(sp.specify)",
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)",
+      "Bash(ls:*)",
+      "Skill(sp.plan)",
+      "Skill(sp.tasks)",
+      "Bash(git rev-parse:*)",
+      "Bash(python:*)",
+      "Bash(del requirements.txt)",
+      "Bash(uv sync:*)",
+      "Bash(uv run python:*)",
+      "Bash(uv run todo --help:*)",
+      "Bash(uv run:*)"
+    ]
+  }
+}
