@@ -1,0 +1,14 @@
+# Fast development Dockerfile - skips production build
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy everything
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+
+# Run in dev mode (faster, no build needed)
+EXPOSE 3000
+CMD ["npm", "run", "dev"]

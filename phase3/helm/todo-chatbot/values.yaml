@@ -1,0 +1,139 @@
+# Default values for todo-chatbot
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+imagePullPolicy: IfNotPresent
+# Overrides the image tag whose default is the chart appVersion.
+imageTag: ""
+
+backend:
+  image:
+    repository: todo-backend
+    pullPolicy: IfNotPresent
+    # Overrides the image tag whose default is the chart appVersion.
+    tag: ""
+  service:
+    type: NodePort
+    port: 8000
+    nodePort: 30800
+  env:
+    DATABASE_URL: "postgresql://todo_user:todo_password@todo-chatbot-database:5432/todo_db"
+    GROQ_API_KEY: ""  # Will be loaded from secret
+    JWT_SECRET_KEY: ""  # Will be loaded from secret
+    JWT_ALGORITHM: "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+    JWT_REFRESH_TOKEN_EXPIRE_DAYS: "7"
+    MCP_SERVER_URL: "http://todo-chatbot-mcp-server:8001"
+    CORS_ORIGINS: '["http://localhost:3000", "http://frontend:3000"]'
+    # Kafka Configuration
+    KAFKA_BOOTSTRAP_SERVERS: "todo-kafka-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092"
+    KAFKA_ENABLED: "true"
+    KAFKA_TOPICS_TASK_EVENTS: "task-events"
+    KAFKA_TOPICS_REMINDERS: "reminders"
+    KAFKA_TOPICS_TASK_UPDATES: "task-updates"
+    KAFKA_TOPICS_AUDIT_LOG: "audit-log"
+    # Dapr Configuration
+    DAPR_ENABLED: "true"
+    DAPR_HTTP_PORT: "3500"
+    DAPR_GRPC_PORT: "50001"
+    DAPR_PUBSUB_NAME: "kafka-pubsub"
+    DAPR_STATE_STORE_NAME: "statestore"
+    DAPR_SECRET_STORE_NAME: "kubernetes-secrets"
+  autoscaling:
+    enabled: false
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+frontend:
+  image:
+    repository: todo-frontend
+    pullPolicy: IfNotPresent
+    # Overrides the image tag whose default is the chart appVersion.
+    tag: ""
+  service:
+    type: NodePort
+    port: 3000
+    nodePort: 30300
+  env:
+    NEXT_PUBLIC_API_URL: "http://todo-chatbot-backend:8000"
+  autoscaling:
+    enabled: false
+  resources:
+    limits:
+      cpu: 300m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+database:
+  image:
+    repository: postgres
+    tag: "15-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 5432
+  env:
+    POSTGRES_DB: todo_db
+    POSTGRES_USER: todo_user
+    POSTGRES_PASSWORD: todo_password
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+    accessMode: ReadWriteOnce
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+mcp:
+  image:
+    repository: todo-mcp-server
+    pullPolicy: IfNotPresent
+    tag: ""
+  service:
+    type: ClusterIP
+    port: 8001
+  env:
+    DATABASE_URL: "postgresql://todo_user:todo_password@todo-chatbot-database:5432/todo_db"
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000

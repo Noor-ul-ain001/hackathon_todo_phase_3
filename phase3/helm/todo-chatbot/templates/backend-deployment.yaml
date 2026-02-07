@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-chatbot.backend.fullname" . }}
+  labels:
+    {{- include "todo-chatbot.labels" . | nindent 4 }}
+    app: backend
+spec:
+  {{- if not .Values.backend.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "todo-chatbot.selectorLabels" . | nindent 6 }}
+      app: backend
+  template:
+    metadata:
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "todo-chatbot-backend"
+        dapr.io/app-port: "8000"
+        dapr.io/app-protocol: "http"
+        dapr.io/enable-api-logging: "true"
+        dapr.io/log-level: "info"
+        dapr.io/sidecar-cpu-limit: "200m"
+        dapr.io/sidecar-memory-limit: "256Mi"
+        dapr.io/sidecar-cpu-request: "100m"
+        dapr.io/sidecar-memory-request: "128Mi"
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "todo-chatbot.selectorLabels" . | nindent 8 }}
+        app: backend
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "todo-chatbot.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}-backend
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+          env:
+            - name: DATABASE_URL
+              value: {{ .Values.backend.env.DATABASE_URL | quote }}
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-chatbot.fullname" . }}-secrets
+                  key: groq-api-key
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-chatbot.fullname" . }}-secrets
+                  key: jwt-secret-key
+            - name: JWT_ALGORITHM
+              value: {{ .Values.backend.env.JWT_ALGORITHM | quote }}
+            - name: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+              value: {{ .Values.backend.env.JWT_ACCESS_TOKEN_EXPIRE_MINUTES | quote }}
+            - name: JWT_REFRESH_TOKEN_EXPIRE_DAYS
+              value: {{ .Values.backend.env.JWT_REFRESH_TOKEN_EXPIRE_DAYS | quote }}
+            - name: MCP_SERVER_URL
+              value: {{ .Values.backend.env.MCP_SERVER_URL | quote }}
+            - name: CORS_ORIGINS
+              value: {{ .Values.backend.env.CORS_ORIGINS | quote }}
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ .Values.backend.env.KAFKA_BOOTSTRAP_SERVERS | quote }}
+            - name: KAFKA_ENABLED
+              value: {{ .Values.backend.env.KAFKA_ENABLED | quote }}
+            - name: KAFKA_TOPICS_TASK_EVENTS
+              value: {{ .Values.backend.env.KAFKA_TOPICS_TASK_EVENTS | quote }}
+            - name: KAFKA_TOPICS_REMINDERS
+              value: {{ .Values.backend.env.KAFKA_TOPICS_REMINDERS | quote }}
+            - name: KAFKA_TOPICS_TASK_UPDATES
+              value: {{ .Values.backend.env.KAFKA_TOPICS_TASK_UPDATES | quote }}
+            - name: KAFKA_TOPICS_AUDIT_LOG
+              value: {{ .Values.backend.env.KAFKA_TOPICS_AUDIT_LOG | quote }}
+            - name: DAPR_ENABLED
+              value: {{ .Values.backend.env.DAPR_ENABLED | quote }}
+            - name: DAPR_HTTP_PORT
+              value: {{ .Values.backend.env.DAPR_HTTP_PORT | quote }}
+            - name: DAPR_GRPC_PORT
+              value: {{ .Values.backend.env.DAPR_GRPC_PORT | quote }}
+            - name: DAPR_PUBSUB_NAME
+              value: {{ .Values.backend.env.DAPR_PUBSUB_NAME | quote }}
+            - name: DAPR_STATE_STORE_NAME
+              value: {{ .Values.backend.env.DAPR_STATE_STORE_NAME | quote }}
+            - name: DAPR_SECRET_STORE_NAME
+              value: {{ .Values.backend.env.DAPR_SECRET_STORE_NAME | quote }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

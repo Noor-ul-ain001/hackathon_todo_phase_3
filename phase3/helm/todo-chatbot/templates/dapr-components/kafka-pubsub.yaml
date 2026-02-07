@@ -1,0 +1,27 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: kafka-pubsub
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - name: brokers
+      value: "todo-kafka-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092"
+    - name: consumerGroup
+      value: "todo-application"
+    - name: clientID
+      value: "todo-dapr-client"
+    - name: authType
+      value: "none"
+    - name: enableIdempotence
+      value: "true"
+    - name: maxMessageBytes
+      value: "1048576"
+    - name: version
+      value: "3.6.0"
+scopes:
+  - todo-chatbot-backend
+  - notification-service
+  - audit-service

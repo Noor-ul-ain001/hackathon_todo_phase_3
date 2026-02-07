@@ -1,0 +1,27 @@
+# Use this if you build locally first
+# Run: npm ci && npm run build before building this image
+
+FROM node:18-alpine
+
+# Install curl for healthcheck
+RUN apk add --no-cache curl
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Install production dependencies only (fast)
+RUN npm ci --only=production && npm cache clean --force
+
+# Copy pre-built files from host
+COPY .next ./.next
+COPY public ./public
+COPY next.config.js ./
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3000/api/health || exit 1
+
+CMD ["npm", "start"]
